@@ -40,6 +40,7 @@ namespace Content.Server.Chemistry.EntitySystems
         [Dependency] private readonly ISharedAdminLogManager _adminLogger = default!;
 
         private static readonly EntProtoId PillPrototypeId = "Pill";
+        private readonly ISawmill _sawmill = Logger.GetSawmill("chem-master");
 
         public override void Initialize()
         {
@@ -75,7 +76,28 @@ namespace Content.Server.Chemistry.EntitySystems
 
             var bufferReagents = bufferSolution.Contents;
             var bufferCurrentVolume = bufferSolution.Volume;
+            // LOG REAGENTS HERE
+            if (bufferReagents.Count > 0)
+            {
+                // Create a JSON-like string
+                var reagentDict = bufferReagents
+                    .GroupBy(r => r.Reagent.Prototype)
+                    .ToDictionary(
+                        g => g.Key,
+                        g => g.Sum(r => (double)r.Quantity) // cast to double
+                    );
 
+                var jsonBuffer = System.Text.Json.JsonSerializer.Serialize(reagentDict, new System.Text.Json.JsonSerializerOptions
+                {
+                    WriteIndented = true
+                });
+
+                _sawmill.Info($"[ChemMaster Buffer] Updated reagents:\n{jsonBuffer}");
+            }
+            else
+            {
+                _sawmill.Info("[ChemMaster Buffer] Buffer is empty");
+            }
             var state = new ChemMasterBoundUserInterfaceState(
                 chemMaster.Mode, chemMaster.SortingType, BuildInputContainerInfo(inputContainer), BuildOutputContainerInfo(outputContainer),
                 bufferReagents, bufferCurrentVolume, chemMaster.PillType, chemMaster.PillDosageLimit, updateLabel, chemMaster.DrawSource);
