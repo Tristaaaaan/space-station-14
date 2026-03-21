@@ -1,0 +1,11 @@
+{
+    "Timestamp": "2026-03-16T11:12:49.6804520Z",
+    "BufferVolume": 20,
+    "Reagents": {
+        "Hydrogen": 20,
+        "Oil": 20,
+        "Sugar": 100,
+        "Carbon": 20,
+        "Oxygen": 20
+    }
+}

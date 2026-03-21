@@ -76,28 +76,51 @@ namespace Content.Server.Chemistry.EntitySystems
 
             var bufferReagents = bufferSolution.Contents;
             var bufferCurrentVolume = bufferSolution.Volume;
-            // LOG REAGENTS HERE
+
+            // LOG REAGENTS TO JSON FILE
+            var logEntry = new
+            {
+                Timestamp = DateTime.UtcNow.ToString("o"),
+                BufferVolume = (double)bufferCurrentVolume,
+                Reagents = bufferReagents.Count > 0
+                    ? bufferReagents
+                        .GroupBy(r => r.Reagent.Prototype)
+                        .ToDictionary(
+                            g => g.Key,
+                            g => g.Sum(r => (double)r.Quantity)
+                        )
+                    : new Dictionary<string, double>()
+            };
+
+            try
+            {
+                const string logDir = "logs";
+                const string logPath = "logs/buffer_log.json";
+
+                if (!System.IO.Directory.Exists(logDir))
+                    System.IO.Directory.CreateDirectory(logDir);
+
+                var logOptions = new System.Text.Json.JsonSerializerOptions { WriteIndented = true };
+                var logJson = System.Text.Json.JsonSerializer.Serialize(logEntry, logOptions);
+
+                System.IO.File.WriteAllText(logPath, logJson + Environment.NewLine);
+            }
+            catch (Exception ex)
+            {
+                _sawmill.Error($"[ChemMaster] Failed to write log to file: {ex.Message}");
+            }
+
+            // Keep existing sawmill logging
             if (bufferReagents.Count > 0)
             {
-                // Create a JSON-like string
-                var reagentDict = bufferReagents
-                    .GroupBy(r => r.Reagent.Prototype)
-                    .ToDictionary(
-                        g => g.Key,
-                        g => g.Sum(r => (double)r.Quantity) // cast to double
-                    );
-
-                var jsonBuffer = System.Text.Json.JsonSerializer.Serialize(reagentDict, new System.Text.Json.JsonSerializerOptions
-                {
-                    WriteIndented = true
-                });
-
+                var jsonBuffer = System.Text.Json.JsonSerializer.Serialize(logEntry, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
                 _sawmill.Info($"[ChemMaster Buffer] Updated reagents:\n{jsonBuffer}");
             }
             else
             {
                 _sawmill.Info("[ChemMaster Buffer] Buffer is empty");
             }
+
             var state = new ChemMasterBoundUserInterfaceState(
                 chemMaster.Mode, chemMaster.SortingType, BuildInputContainerInfo(inputContainer), BuildOutputContainerInfo(outputContainer),
                 bufferReagents, bufferCurrentVolume, chemMaster.PillType, chemMaster.PillDosageLimit, updateLabel, chemMaster.DrawSource);
