@@ -1,11 +1,10 @@
 {
-    "Timestamp": "2026-03-16T11:12:49.6804520Z",
-    "BufferVolume": 20,
-    "Reagents": {
-        "Hydrogen": 20,
-        "Oil": 20,
-        "Sugar": 100,
-        "Carbon": 20,
-        "Oxygen": 20
-    }
+  "Timestamp": "2026-03-25T12:48:25.6634820Z",
+  "BufferVolume": 100,
+  "Reagents": {
+    "Lithium": 30,
+    "Aluminium": 10,
+    "Copper": 20,
+    "FoamingAgent": 40
+  }
 }
